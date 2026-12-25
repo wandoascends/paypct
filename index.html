@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCT.ZONE — Order Top-Up &amp; Payment</title>
+<link rel="icon" href="data:,">
+<link rel="canonical" href="https://paypct.net/">
+<style>
+:root{
+  --navy:#0E1B4D; --gold:#8b6f3d; --sand:#f8f6e9; --sand2:#eae4c7;
+  --bg:#ffffff; --panel:#ffffff; --panel2:#fafafa; --ink:#212121; --muted:#6b7280;
+  --line:#e5e7eb; --accent:#212121; --accent2:#0E1B4D;
+  --warn:#b45309; --err:#dc2626; --ok:#214E3A;
+  --radius:10px; --shadow:0 1px 3px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#fff;color:var(--ink);min-height:100vh;line-height:1.68}
+a{color:var(--navy)}
+/* pct.zone header */
+.site-header{background:var(--navy);color:#fff}
+.hdr-top{display:flex;justify-content:flex-end;gap:24px;padding:10px 26px;border-bottom:1px solid rgba(255,255,255,.14)}
+.hdr-top a{color:#fff;font-size:13px;text-decoration:none}
+.hdr-top a:hover{opacity:.75}
+.hdr-main{display:flex;justify-content:center;padding:20px 16px 10px}
+.logo-img{height:58px;width:auto;display:block}
+.hdr-nav{display:flex;justify-content:center;gap:30px;padding:6px 16px 18px}
+.hdr-nav a{color:#fff;font-size:14px;text-decoration:none}
+.hdr-nav a:hover{text-decoration:underline}
+@media(max-width:640px){.hdr-top{display:none}.hdr-main{padding:14px 16px 6px}.logo-img{height:46px}.hdr-nav{gap:20px;padding-bottom:12px}}
+
+.summary-bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:9px 16px;display:flex;justify-content:center;gap:18px;font-size:.85rem;color:var(--muted)}
+.summary-bar b{color:var(--ink)}
+.summary-bar .ok{color:var(--ok)}
+
+.wrap{max-width:820px;margin:0 auto;padding:36px 20px 60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:2rem;letter-spacing:-.01em;margin-bottom:4px;color:#212121}
+.brand .dot{display:none}
+.sub{color:var(--muted);font-size:.95rem;margin-bottom:28px}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;margin-bottom:22px}
+h2{font-size:1.25rem;font-weight:600;line-height:1.3;margin-bottom:4px;display:flex;align-items:center;gap:10px;color:#212121}
+h2 .num{width:28px;height:28px;border-radius:50%;background:var(--sand);border:1px solid #e4d9bd;display:grid;place-items:center;font-size:.82rem;font-weight:600;color:var(--gold);flex:none}
+h2 .num.done{background:var(--ok);color:#fff;border-color:var(--ok)}
+.hint{color:var(--muted);font-size:.88rem;margin-bottom:16px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:14px;font-weight:600;color:#212121;margin:0 0 6px}
+input,select,textarea{width:100%;background:#fff;border:1px solid #d1d5db;color:#212121;border-radius:4px;padding:11px 14px;font-size:15px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#212121;box-shadow:0 0 0 1px #212121}
+.full{grid-column:1/-1}
+.err-msg{color:var(--err);font-size:.82rem;margin-top:4px;display:none}
+.invalid input,.invalid textarea{border-color:var(--err)}
+
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.paths{grid-template-columns:1fr}}
+.path{background:#fff;border:2px solid transparent;border-radius:6px;padding:18px;cursor:pointer;transition:border .15s, transform .15s;text-align:left;color:var(--ink)}
+.path:hover{transform:translateY(-2px)}
+.path.active{border-color:var(--navy)}
+.path .big{font-size:1.6rem;margin-bottom:6px}
+.path strong{display:block;font-size:.98rem;margin-bottom:4px}
+.path span{font-size:.82rem;color:var(--muted)}
+
+/* gauge */
+.gauge{position:relative;height:12px;background:#eceef2;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.gauge i{position:absolute;inset:0;width:0%;background:linear-gradient(90deg,var(--gold),var(--navy));border-radius:99px;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.gauge-labels{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.gauge-labels b{color:var(--ink)}
+.threshold-note{font-size:.85rem;border-left:3px solid var(--gold);padding:9px 13px;background:var(--sand);color:#5b4b2c;border-radius:0 6px 6px 0;margin-top:12px;display:none}
+.threshold-note.show{display:block}
+
+.advisory{display:flex;gap:10px;align-items:flex-start;font-size:.83rem;color:#5b4b2c;background:var(--sand);border:1px solid #e6dcc0;border-radius:6px;padding:11px 14px;margin-top:14px}
+.advisory .adx{font-size:1.1rem;line-height:1.3}
+.browse-btn{width:100%;padding:13px 20px;border:1px solid #212121;background:#212121;color:#fff;border-radius:0;font-size:15px;font-weight:500;cursor:pointer;margin-top:14px;transition:background .15s,border-color .15s;font-family:inherit}
+.browse-btn:hover{background:#757575;border-color:#757575}
+#pick-summary{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pick-row{display:flex;align-items:center;gap:10px;background:#fafafa;border:1px solid #eee;border-radius:6px;padding:8px 12px;font-size:.88rem}
+.pick-row img{width:34px;height:34px;object-fit:contain;background:#fff;border:1px solid #eee;border-radius:4px;padding:2px}
+.pick-row .pr{margin-left:auto;color:var(--muted);font-size:.82rem;white-space:nowrap}
+.pick-row .pq{margin-left:10px;font-weight:700;color:var(--navy);white-space:nowrap}
+
+/* store picker */
+.store-layer{position:fixed;inset:0;background:rgba(14,27,77,.55);backdrop-filter:blur(4px);z-index:60;display:none;align-items:flex-end;justify-content:center}
+.store-layer.open{display:flex}
+.store-sheet{background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px 14px 0 0;width:min(920px,100%);max-height:92vh;display:flex;flex-direction:column;animation:rise .3s cubic-bezier(.22,1,.36,1);overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+@media(min-width:640px){.store-layer{align-items:center;padding:20px}.store-sheet{border-radius:12px;max-height:88vh}}
+@keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.store-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--navy);color:#fff;flex:none}
+.store-brand{display:flex;gap:12px;align-items:center}
+.store-logo{height:30px;width:auto;display:block}
+.store-brand strong{font-size:1rem;font-weight:600}
+.store-brand small{display:block;color:rgba(255,255,255,.72);font-size:.76rem}
+.store-x{width:34px;height:34px;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:1rem;cursor:pointer}
+.store-x:hover{background:rgba(255,255,255,.12)}
+
+.wh-view{padding:22px 20px 26px;overflow-y:auto}
+.wh-intro{text-align:center;max-width:660px;margin:0 auto 18px}
+.wh-intro h3{font-size:1.4rem;font-weight:600;margin-bottom:8px;color:#212121}
+.wh-intro p{font-size:.88rem;color:#555;line-height:1.65}
+.wh-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:18px 0 22px}
+.wh-pill{padding:10px 22px;border:2px solid var(--gold);border-radius:50px;background:var(--sand);color:#333;font-weight:500;font-size:14px;cursor:pointer;font-family:inherit;transition:background .2s}
+.wh-pill:hover{background:var(--sand2);color:#000}
+.wh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:760px;margin:0 auto}
+@media(max-width:640px){.wh-grid{grid-template-columns:repeat(2,1fr);gap:10px}.wh-pills{gap:8px}.wh-pill{padding:8px 14px;font-size:13px}}
+.wh-card{background:#fff;border:1px solid #cfcfcf;border-radius:8px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+.wh-card:hover{border-color:var(--navy);box-shadow:0 2px 10px rgba(14,27,77,.12)}
+.wh-card img{width:100%;height:130px;object-fit:cover;border-radius:4px;display:block;border:1px solid #eee}
+.wh-card .wh-name{font-size:.86rem;font-weight:500;color:#212121}
+.wh-card .wh-count{font-size:.8rem;color:var(--muted)}
+
+.pr-view{display:flex;flex-direction:column;flex:1;min-height:0}
+.pr-bar{display:flex;align-items:center;gap:12px;padding:12px 18px 0;flex-wrap:wrap;flex:none}
+.pr-back{border:1px solid #212121;background:#fff;color:#212121;padding:7px 12px;font-size:13px;cursor:pointer;border-radius:4px;font-family:inherit}
+.pr-back:hover{background:#212121;color:#fff}
+.pr-title{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:600;color:#212121}
+.pr-title img{width:26px;height:20px;object-fit:cover;border:1px solid #ddd}
+.pr-title small{font-weight:400;color:var(--muted)}
+.store-search{padding:10px 18px 4px;flex:none}
+.store-search input{background:#fff}
+.store-grid{overflow-y:auto;padding:12px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;flex:1;align-content:start}
+.store-item{background:#fff;border:1px solid #d9d9d9;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:7px;text-align:center}
+.store-item img{width:100%;height:110px;object-fit:contain;background:#f7f7f7;border-radius:4px;padding:6px;border:1px solid #eee}
+.store-item .emoji{font-size:1.5rem}
+.store-item .emo-fb{display:none!important}
+.store-item .si-name{font-size:12px;font-weight:500;letter-spacing:.02em;color:#212121;flex:1;line-height:1.35;text-transform:uppercase}
+.store-item .si-name a{color:var(--muted);text-decoration:underline;font-size:11px;text-transform:none;letter-spacing:0}
+.store-item .si-name a:hover{color:var(--navy)}
+.si-row{display:flex;justify-content:center;margin-top:2px}
+.store-item .price{color:#212121;font-weight:600;font-size:.92rem}
+.store-foot{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;flex:none;background:#fff}
+.store-all{color:var(--navy);font-size:.84rem;text-decoration:underline}
+.store-sum{margin-left:auto;color:var(--muted);font-size:.84rem;display:flex;gap:10px;align-items:baseline}
+.store-sum b{color:#212121;font-size:1rem}
+.store-done{padding:11px 20px;border:1px solid #212121;border-radius:0;background:#212121;color:#fff;font-weight:500;cursor:pointer;font-size:14px;font-family:inherit}
+.store-done:hover{background:#757575;border-color:#757575}
+.stepper{display:flex;align-items:center;gap:9px;justify-content:center}
+.stepper button{width:30px;height:30px;border-radius:4px;border:1px solid #c9c9c9;background:#fff;color:#212121;font-size:1rem;cursor:pointer;line-height:1}
+.stepper button:hover{background:#f2f2f2}
+.stepper .qty{min-width:20px;text-align:center;font-weight:600}
+.load-more-wrap{padding:8px 18px 14px;text-align:center;flex:none}
+.load-more{padding:10px 22px;border:1px solid #212121;background:#fff;color:#212121;font-size:14px;cursor:pointer;border-radius:0;font-family:inherit}
+.load-more:hover{background:#212121;color:#fff}
+
+/* btc */
+.btc-panel{display:none}
+.btc-panel.show{display:block}
+.pay-box{background:#fafafa;border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+#qr{background:#fff;padding:10px;border-radius:4px;line-height:0;border:1px solid var(--line)}
+.qr-holder{display:grid;place-items:center;gap:8px}
+.addr-row{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d1d5db;border-radius:4px;padding:9px 11px;margin-top:6px}
+.addr-row code{font-size:.78rem;word-break:break-all;flex:1;color:#212121}
+.copy{border:1px solid #212121;background:#fff;color:#212121;border-radius:4px;padding:6px 12px;font-size:.78rem;cursor:pointer;font-family:inherit}
+.copy:hover{background:#212121;color:#fff}
+.rate{color:var(--muted);font-size:.85rem;margin-top:8px}
+.send-confirm{margin-top:16px}
+.tiny{font-size:.8rem;color:var(--muted)}
+
+/* review */
+.review{font-size:.92rem}
+.review dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
+.review dt{color:var(--muted)}
+.review dd{word-break:break-word}
+.total-line{display:flex;justify-content:space-between;font-size:1.08rem;font-weight:600;border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+button.cta{width:100%;padding:14px 20px;border:1px solid #212121;border-radius:0;background:#212121;color:#fff;font-size:1rem;font-weight:500;cursor:pointer;margin-top:20px;transition:background .15s,border-color .15s;font-family:inherit;letter-spacing:.01em}
+button.cta:hover{background:#757575;border-color:#757575}
+button.cta:active{transform:scale(.995)}
+button.cta:disabled{opacity:.5;cursor:not-allowed}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;color:#444;margin-top:14px;font-weight:400;text-transform:none;letter-spacing:normal}
+.consent input{width:auto;margin-top:3px;flex:none}
+#success{display:none;text-align:center;padding:40px 20px}
+#success.show{display:block}
+#success .check{width:68px;height:68px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:2rem;margin:0 auto 18px;animation:pop .45s cubic-bezier(.22,1.4,.36,1)}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.ref{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--sand);border:1px solid #e6dcc0;color:#212121;display:inline-block;padding:8px 18px;border-radius:4px;margin:14px 0;letter-spacing:.1em}
+.footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:26px;line-height:1.7}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);border:1px solid rgba(255,255,255,.15);color:#fff;padding:11px 20px;border-radius:6px;font-size:.88rem;opacity:0;pointer-events:none;transition:.25s;z-index:70;width:max-content;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden-field{display:none}
+
+/* pct.zone footer */
+.site-footer{background:var(--navy);color:#fff;margin-top:40px}
+.sf-inner{max-width:1240px;margin:0 auto;padding:34px 26px 26px;display:grid;grid-template-columns:230px 1fr;gap:30px}
+@media(max-width:760px){.sf-inner{grid-template-columns:1fr;gap:20px;padding:26px 20px}}
+.sf-logo{height:52px;width:auto;display:block}
+.sf-cols{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:22px}
+@media(max-width:640px){.sf-cols{grid-template-columns:1fr}}
+.sf-col h4{font-size:15px;font-weight:600;margin-bottom:10px;color:#fff}
+.sf-col a{display:block;color:rgba(255,255,255,.85);font-size:13px;text-decoration:none;margin-bottom:7px}
+.sf-col a:hover{color:#fff;text-decoration:underline}
+.sf-disc{font-size:12.5px;line-height:1.65;color:rgba(255,255,255,.85)}
+.sf-copy{background:#f7f7f7;color:#555;font-size:12px;padding:14px 24px}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="hdr-top">
+    <a href="https://pct.zone/lab-reports/" target="_blank" rel="noopener">Lab Reports</a>
+    <a href="https://pct.zone/knowledgebase-faq/" target="_blank" rel="noopener">Knowledgebase/FAQ</a>
+    <a href="https://pct.zone/contact-us/" target="_blank" rel="noopener">Contact Us</a>
+    <a href="https://pct.zone/my-account/" target="_blank" rel="noopener">My account</a>
+  </div>
+  <div class="hdr-main">
+    <a href="https://pct.zone/" target="_blank" rel="noopener" aria-label="PCT.ZONE"><img class="logo-img" src="assets/logo.png" alt="PCT.ZONE"></a>
+  </div>
+  <nav class="hdr-nav">
+    <a href="https://pct.zone/" target="_blank" rel="noopener">PCT.Zone</a>
+    <a href="https://pct.zone/shop/" target="_blank" rel="noopener">Shop</a>
+    <a href="https://pct.zone/contact-us/" target="_blank" rel="noopener">Contact Us</a>
+  </nav>
+</header>
+
+<div class="summary-bar">
+  <span>Order: <b id="sb-order">—</b></span>
+  <span>Total: <b id="sb-total">$0.00</b></span>
+  <span>$100 goal: <b id="sb-goal">0%</b></span>
+</div>
+
+<div class="wrap">
+  <div class="brand"><span class="dot">🛡️</span><span id="brand-name">PCT.ZONE</span></div>
+  <p class="sub">Finish your order in under two minutes — update your details, add items to reach free shipping, or pay by Bitcoin. Everything is encrypted in transit and you'll get a reference code at the end.</p>
+
+  <!-- STEP 1: CONTACT -->
+  <section class="card" id="sec-contact">
+    <h2><span class="num" id="n1">1</span> Your details</h2>
+    <p class="hint">Where should the confirmation and receipt go?</p>
+    <div class="grid">
+      <div class="field"><label for="f-order">Order ID *</label><input id="f-order" placeholder="e.g. 10248" autocomplete="off"><p class="err-msg">Enter your order ID.</p></div>
+      <div class="field"><label for="f-email">Email *</label><input id="f-email" type="email" placeholder="you@example.com" autocomplete="email"><p class="err-msg">Enter a valid email.</p></div>
+      <div class="field"><label for="f-name">Full name *</label><input id="f-name" placeholder="Jane Doe" autocomplete="name"><p class="err-msg">Enter your full name.</p></div>
+      <div class="field"><label for="f-phone">Phone</label><input id="f-phone" type="tel" placeholder="+1 555 000 0000" autocomplete="tel"></div>
+      <div class="field full"><label for="f-addr1">Street address *</label><input id="f-addr1" placeholder="123 Main St, Apt 4" autocomplete="address-line1"><p class="err-msg">Enter your street address.</p></div>
+      <div class="field"><label for="f-city">City *</label><input id="f-city" placeholder="Austin" autocomplete="address-level2"><p class="err-msg">Enter your city.</p></div>
+      <div class="field"><label for="f-state">State / Region</label><input id="f-state" placeholder="TX" autocomplete="address-level1"></div>
+      <div class="field"><label for="f-zip">ZIP / Postal code *</label><input id="f-zip" placeholder="78701" autocomplete="postal-code"><p class="err-msg">Enter your ZIP.</p></div>
+      <div class="field"><label for="f-country">Country *</label>
+        <select id="f-country" autocomplete="country-name">
+          <option>United States</option><option>Canada</option><option>United Kingdom</option><option>Australia</option><option>Germany</option><option>France</option><option>Netherlands</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: GOAL -->
+  <section class="card">
+    <h2><span class="num">2</span> Reach the $100 free-shipping milestone</h2>
+    <p class="hint">Tell us your original order total. Add items below if you'd like to reach $100 for free shipping — totally optional.</p>
+    <div class="grid">
+      <div class="field"><label for="f-original">Original order total ($) *</label><input id="f-original" type="number" min="0" step="0.01" placeholder="e.g. 64.50"><p class="err-msg">Enter the order amount.</p></div>
+      <div class="field"><label for="f-method">How would you like to settle it?</label>
+        <select id="f-method">
+          <option value="bitcoin">Bitcoin (recommended)</option>
+          <option value="existing">I already sent payment — match my txid</option>
+        </select>
+      </div>
+    </div>
+    <div class="gauge" aria-hidden="true"><i id="gauge"></i></div>
+    <div class="gauge-labels"><span>Order <b id="g-now">$0.00</b></span><span>Goal <b>$100.00</b></span></div>
+    <div class="threshold-note" id="tnote">💡 You're under $100 — add <b id="tnote-amt">$0.00</b> more to unlock free shipping. Or continue without adding anything; your order still goes through.</div>
+    <div id="pick-summary"></div>
+    <button class="browse-btn" id="browse-btn" type="button">🛒 &nbsp;Browse the store &amp; choose items</button>
+    <div class="advisory"><span class="adx">℞</span><span>Items come straight from the store's own catalogue. Medicines can interact — check with your doctor or pharmacist before adding anything new, especially alongside prescription treatment. Tap a product in the picker to see its store page.</span></div>
+
+    <!-- ======= MINI-STORE PICKER (slides in, returns selection to the form) ======= -->
+    <div class="store-layer" id="store-layer" role="dialog" aria-modal="true" aria-label="Choose your items">
+      <div class="store-sheet">
+        <header class="store-head">
+          <div class="store-brand"><img src="assets/logo.png" alt="PCT.ZONE" class="store-logo"><div><strong>PCT.ZONE</strong><small>Mini-store — pick your items</small></div></div>
+          <button class="store-x" id="store-close" type="button" aria-label="Close">✕</button>
+        </header>
+        <div class="wh-view" id="store-wh-view">
+          <div class="wh-intro">
+            <h3>Choose your warehouse</h3>
+            <p>Shop PCT.zone warehouses today. We are a multi-national store — we have warehouses in India, UK, USA, EU &amp; Turkey. All of our warehouses except the US warehouse ship globally; pricing differs by local market. India is the cheapest.</p>
+          </div>
+          <div class="wh-pills" id="store-wh-pills"></div>
+          <div class="wh-grid" id="store-wh-grid"></div>
+        </div>
+        <div class="pr-view" id="store-pr-view" style="display:none">
+          <div class="pr-bar">
+            <button class="pr-back" id="store-back" type="button">← All warehouses</button>
+            <div class="pr-title" id="store-wh-title"></div>
+          </div>
+          <div class="store-search"><input id="store-q" type="search" placeholder="Search items…" autocomplete="off"></div>
+          <div class="store-grid" id="store-grid"></div>
+          <div class="load-more-wrap"><button class="load-more" id="store-more" type="button" style="display:none">Show more</button></div>
+        </div>
+        <footer class="store-foot">
+          <a class="store-all" id="store-all-link" href="https://pct.zone/shop/" target="_blank" rel="noopener">Full store ↗</a>
+          <div class="store-sum"><span id="store-count">0 items</span><b id="store-sum">$0.00</b></div>
+          <button class="store-done" id="store-done" type="button">Add to my order</button>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: PAY -->
+  <section class="card">
+    <h2><span class="num" id="n3">3</span> Payment</h2>
+
+    <!-- bitcoin -->
+    <div class="btc-panel" id="btc-panel">
+      <div class="pay-box">
+        <div class="qr-holder">
+          <div id="qr" role="img" aria-label="Bitcoin address QR code"></div>
+          <span class="tiny">Scan with any wallet</span>
+        </div>
+        <div style="flex:1;min-width:220px">
+          <p class="tiny" style="margin-bottom:4px">SEND EXACTLY</p>
+          <p style="font-size:1.5rem;font-weight:800;color:var(--accent2)" id="btc-usd">$0.00</p>
+          <p class="rate" id="btc-rate">≈ 0.00000000 BTC</p>
+          <p class="tiny" style="margin-top:10px">TO ADDRESS</p>
+          <div class="addr-row"><code id="btc-addr"></code><button class="copy" data-copy-target="btc-addr">Copy</button></div>
+        </div>
+      </div>
+      <p class="rate">Network: <b>BTC</b> · one confirmation is enough · we refund any accidental overpayment in full (network fees aside).</p>
+      <p class="rate" id="rate-warn" style="display:none;color:var(--warn)">⚠️ Live rate unavailable — the BTC amount is an <b>estimate</b> at $65,000/BTC. Double-check the exact amount in your wallet before sending.</p>
+      <div class="send-confirm">
+        <div class="field"><label for="f-txid">Transaction hash (txid) after sending *</label><input id="f-txid" placeholder="Paste your txid from your wallet" spellcheck="false"><p class="err-msg">Paste the transaction hash so we can match your payment.</p></div>
+        <p class="tiny">Find it in your wallet app → tap the transaction → “TxID / hash”. Can't find it? Reply to your order email for help.</p>
+      </div>
+    </div>
+
+    <!-- already paid -->
+    <div class="btc-panel" id="paid-panel">
+      <div class="field"><label for="f-existing-txid">Transaction hash (txid) *</label><input id="f-existing-txid" placeholder="Paste the txid of your earlier payment" spellcheck="false"><p class="err-msg">Enter the txid of the payment you sent.</p></div>
+      <div class="field"><label for="f-existing-wallet">Wallet address you sent from</label><input id="f-existing-wallet" placeholder="Optional — helps us match faster"></div>
+      <p class="rate">✅ We'll match it and confirm your order — <b>you will never be asked to pay twice</b>.</p>
+    </div>
+  </section>
+
+  <!-- STEP 4: REVIEW -->
+  <section class="card">
+    <h2><span class="num" id="n4">4</span> Review &amp; submit</h2>
+    <div class="review"><dl id="review-list"></dl>
+      <div class="total-line"><span>Grand total due</span><span id="grand-total" style="color:var(--accent2)">$0.00</span></div>
+    </div>
+    <label class="consent"><input type="checkbox" id="f-consent"> I confirm the details above are correct and authorize the stated payment for my order.</label>
+    <p class="err-msg" id="consent-err" style="margin-top:6px">Please tick the confirmation box.</p>
+    <button class="cta" id="submit">Submit my order &nbsp;→</button>
+    <p class="tiny" style="text-align:center;margin-top:10px">Questions first? Just reply to the email that brought you here.</p>
+  </section>
+
+  <div class="card" id="success">
+    <div class="check">✓</div>
+    <h2 id="succ-title" style="justify-content:center">All set!</h2>
+    <p class="hint" style="margin-top:8px">Your reference — keep it handy:</p>
+    <div class="ref" id="ref"></div>
+    <p class="hint" id="succ-msg">We'll email <b id="succ-mail"></b> with confirmation details for order <b id="succ-order"></b>. Paid by Bitcoin? We'll confirm as soon as the txid matches (usually within the hour).</p>
+  </div>
+
+  <p class="footer" id="foot">No passwords or 2FA codes are ever requested · Support: reply to your PCT.ZONE order email</p>
+</div>
+
+<footer class="site-footer">
+  <div class="sf-inner">
+    <div><img class="sf-logo" src="assets/logo.png" alt="PCT.ZONE"></div>
+    <div class="sf-cols">
+      <div class="sf-col">
+        <h4>Quick Links</h4>
+        <a href="https://pct.zone/ultimate-guide-how-to-buy-and-pay-with-bitcoin-on-pct-zone/" target="_blank" rel="noopener">How to Pay with Bitcoin on PCT.ZONE</a>
+        <a href="https://pct.zone/" target="_blank" rel="noopener">PCT.Zone</a>
+        <a href="https://pct.zone/my-account/" target="_blank" rel="noopener">My account</a>
+        <a href="https://pct.zone/shop/" target="_blank" rel="noopener">Shop</a>
+      </div>
+      <div class="sf-col">
+        <h4>About</h4>
+        <a href="https://pct.zone/shipping/" target="_blank" rel="noopener">Shipping</a>
+        <a href="https://pct.zone/terms/" target="_blank" rel="noopener">Terms</a>
+        <a href="https://pct.zone/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a>
+        <a href="https://pct.zone/best-price-guarantee/" target="_blank" rel="noopener">Best Price Guarantee</a>
+      </div>
+      <p class="sf-disc">Disclaimer: The content presented on this website has not been evaluated or endorsed by the FDA or any other medical authority. It is not intended to diagnose, treat, cure, or prevent any disease, nor should it be used as a substitute for professional medical advice.</p>
+    </div>
+  </div>
+  <div class="sf-copy">© 2026 PCT.Zone.</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="catalog.js"></script>
+<!-- QR engine: davidshimjs/qrcodejs (MIT) -->
+<script>
+var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this.parsedData=[];for(var b=[],d=0,e=this.data.length;e>d;d++){var f=this.data.charCodeAt(d);f>65536?(b[0]=240|(1835008&f)>>>18,b[1]=128|(258048&f)>>>12,b[2]=128|(4032&f)>>>6,b[3]=128|63&f):f>2048?(b[0]=224|(61440&f)>>>12,b[1]=128|(4032&f)>>>6,b[2]=128|63&f):f>128?(b[0]=192|(1984&f)>>>6,b[1]=128|63&f):b[0]=f,this.parsedData=this.parsedData.concat(b)}this.parsedData.length!=this.data.length&&(this.parsedData.unshift(191),this.parsedData.unshift(187),this.parsedData.unshift(239))}function b(a,b){this.typeNumber=a,this.errorCorrectLevel=b,this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[]}function i(a,b){if(void 0==a.length)throw new Error(a.length+"/"+b);for(var c=0;c<a.length&&0==a[c];)c++;this.num=new Array(a.length-c+b);for(var d=0;d<a.length-c;d++)this.num[d]=a[d+c]}function j(a,b){this.totalCount=a,this.dataCount=b}function k(){this.buffer=[],this.length=0}function m(){return"undefined"!=typeof CanvasRenderingContext2D}function n(){var a=!1,b=navigator.userAgent;return/android/i.test(b)&&(a=!0,aMat=b.toString().match(/android ([0-9]\.[0-9])/i),aMat&&aMat[1]&&(a=parseFloat(aMat[1]))),a}function r(a,b){for(var c=1,e=s(a),f=0,g=l.length;g>=f;f++){var h=0;switch(b){case d.L:h=l[f][0];break;case d.M:h=l[f][1];break;case d.Q:h=l[f][2];break;case d.H:h=l[f][3]}if(h>=e)break;c++}if(c>l.length)throw new Error("Too long data");return c}function s(a){var b=encodeURI(a).toString().replace(/\%[0-9a-fA-F]{2}/g,"a");return b.length+(b.length!=a?3:0)}a.prototype={getLength:function(){return this.parsedData.length},write:function(a){for(var b=0,c=this.parsedData.length;c>b;b++)a.put(this.parsedData[b],8)}},b.prototype={addData:function(b){var c=new a(b);this.dataList.push(c),this.dataCache=null},isDark:function(a,b){if(0>a||this.moduleCount<=a||0>b||this.moduleCount<=b)throw new Error(a+","+b);return this.modules[a][b]},getModuleCount:function(){return this.moduleCount},make:function(){this.makeImpl(!1,this.getBestMaskPattern())},makeImpl:function(a,c){this.moduleCount=4*this.typeNumber+17,this.modules=new Array(this.moduleCount);for(var d=0;d<this.moduleCount;d++){this.modules[d]=new Array(this.moduleCount);for(var e=0;e<this.moduleCount;e++)this.modules[d][e]=null}this.setupPositionProbePattern(0,0),this.setupPositionProbePattern(this.moduleCount-7,0),this.setupPositionProbePattern(0,this.moduleCount-7),this.setupPositionAdjustPattern(),this.setupTimingPattern(),this.setupTypeInfo(a,c),this.typeNumber>=7&&this.setupTypeNumber(a),null==this.dataCache&&(this.dataCache=b.createData(this.typeNumber,this.errorCorrectLevel,this.dataList)),this.mapData(this.dataCache,c)},setupPositionProbePattern:function(a,b){for(var c=-1;7>=c;c++)if(!(-1>=a+c||this.moduleCount<=a+c))for(var d=-1;7>=d;d++)-1>=b+d||this.moduleCount<=b+d||(this.modules[a+c][b+d]=c>=0&&6>=c&&(0==d||6==d)||d>=0&&6>=d&&(0==c||6==c)||c>=2&&4>=c&&d>=2&&4>=d?!0:!1)},getBestMaskPattern:function(){for(var a=0,b=0,c=0;8>c;c++){this.makeImpl(!0,c);var d=f.getLostPoint(this);(0==c||a>d)&&(a=d,b=c)}return b},createMovieClip:function(a,b,c){var d=a.createEmptyMovieClip(b,c),e=1;this.make();for(var f=0;f<this.modules.length;f++)for(var g=f*e,h=0;h<this.modules[f].length;h++){var i=h*e,j=this.modules[f][h];j&&(d.beginFill(0,100),d.moveTo(i,g),d.lineTo(i+e,g),d.lineTo(i+e,g+e),d.lineTo(i,g+e),d.endFill())}return d},setupTimingPattern:function(){for(var a=8;a<this.moduleCount-8;a++)null==this.modules[a][6]&&(this.modules[a][6]=0==a%2);for(var b=8;b<this.moduleCount-8;b++)null==this.modules[6][b]&&(this.modules[6][b]=0==b%2)},setupPositionAdjustPattern:function(){for(var a=f.getPatternPosition(this.typeNumber),b=0;b<a.length;b++)for(var c=0;c<a.length;c++){var d=a[b],e=a[c];if(null==this.modules[d][e])for(var g=-2;2>=g;g++)for(var h=-2;2>=h;h++)this.modules[d+g][e+h]=-2==g||2==g||-2==h||2==h||0==g&&0==h?!0:!1}},setupTypeNumber:function(a){for(var b=f.getBCHTypeNumber(this.typeNumber),c=0;18>c;c++){var d=!a&&1==(1&b>>c);this.modules[Math.floor(c/3)][c%3+this.moduleCount-8-3]=d}for(var c=0;18>c;c++){var d=!a&&1==(1&b>>c);this.modules[c%3+this.moduleCount-8-3][Math.floor(c/3)]=d}},setupTypeInfo:function(a,b){for(var c=this.errorCorrectLevel<<3|b,d=f.getBCHTypeInfo(c),e=0;15>e;e++){var g=!a&&1==(1&d>>e);6>e?this.modules[e][8]=g:8>e?this.modules[e+1][8]=g:this.modules[this.moduleCount-15+e][8]=g}for(var e=0;15>e;e++){var g=!a&&1==(1&d>>e);8>e?this.modules[8][this.moduleCount-e-1]=g:9>e?this.modules[8][15-e-1+1]=g:this.modules[8][15-e-1]=g}this.modules[this.moduleCount-8][8]=!a},mapData:function(a,b){for(var c=-1,d=this.moduleCount-1,e=7,g=0,h=this.moduleCount-1;h>0;h-=2)for(6==h&&h--;;){for(var i=0;2>i;i++)if(null==this.modules[d][h-i]){var j=!1;g<a.length&&(j=1==(1&a[g]>>>e));var k=f.getMask(b,d,h-i);k&&(j=!j),this.modules[d][h-i]=j,e--,-1==e&&(g++,e=7)}if(d+=c,0>d||this.moduleCount<=d){d-=c,c=-c;break}}}},b.PAD0=236,b.PAD1=17,b.createData=function(a,c,d){for(var e=j.getRSBlocks(a,c),g=new k,h=0;h<d.length;h++){var i=d[h];g.put(i.mode,4),g.put(i.getLength(),f.getLengthInBits(i.mode,a)),i.write(g)}for(var l=0,h=0;h<e.length;h++)l+=e[h].dataCount;if(g.getLengthInBits()>8*l)throw new Error("code length overflow. ("+g.getLengthInBits()+">"+8*l+")");for(g.getLengthInBits()+4<=8*l&&g.put(0,4);0!=g.getLengthInBits()%8;)g.putBit(!1);for(;;){if(g.getLengthInBits()>=8*l)break;if(g.put(b.PAD0,8),g.getLengthInBits()>=8*l)break;g.put(b.PAD1,8)}return b.createBytes(g,e)},b.createBytes=function(a,b){for(var c=0,d=0,e=0,g=new Array(b.length),h=new Array(b.length),j=0;j<b.length;j++){var k=b[j].dataCount,l=b[j].totalCount-k;d=Math.max(d,k),e=Math.max(e,l),g[j]=new Array(k);for(var m=0;m<g[j].length;m++)g[j][m]=255&a.buffer[m+c];c+=k;var n=f.getErrorCorrectPolynomial(l),o=new i(g[j],n.getLength()-1),p=o.mod(n);h[j]=new Array(n.getLength()-1);for(var m=0;m<h[j].length;m++){var q=m+p.getLength()-h[j].length;h[j][m]=q>=0?p.get(q):0}}for(var r=0,m=0;m<b.length;m++)r+=b[m].totalCount;for(var s=new Array(r),t=0,m=0;d>m;m++)for(var j=0;j<b.length;j++)m<g[j].length&&(s[t++]=g[j][m]);for(var m=0;e>m;m++)for(var j=0;j<b.length;j++)m<h[j].length&&(s[t++]=h[j][m]);return s};for(var c={MODE_NUMBER:1,MODE_ALPHA_NUM:2,MODE_8BIT_BYTE:4,MODE_KANJI:8},d={L:1,M:0,Q:3,H:2},e={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7},f={PATTERN_POSITION_TABLE:[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],G15:1335,G18:7973,G15_MASK:21522,getBCHTypeInfo:function(a){for(var b=a<<10;f.getBCHDigit(b)-f.getBCHDigit(f.G15)>=0;)b^=f.G15<<f.getBCHDigit(b)-f.getBCHDigit(f.G15);return(a<<10|b)^f.G15_MASK},getBCHTypeNumber:function(a){for(var b=a<<12;f.getBCHDigit(b)-f.getBCHDigit(f.G18)>=0;)b^=f.G18<<f.getBCHDigit(b)-f.getBCHDigit(f.G18);return a<<12|b},getBCHDigit:function(a){for(var b=0;0!=a;)b++,a>>>=1;return b},getPatternPosition:function(a){return f.PATTERN_POSITION_TABLE[a-1]},getMask:function(a,b,c){switch(a){case e.PATTERN000:return 0==(b+c)%2;case e.PATTERN001:return 0==b%2;case e.PATTERN010:return 0==c%3;case e.PATTERN011:return 0==(b+c)%3;case e.PATTERN100:return 0==(Math.floor(b/2)+Math.floor(c/3))%2;case e.PATTERN101:return 0==b*c%2+b*c%3;case e.PATTERN110:return 0==(b*c%2+b*c%3)%2;case e.PATTERN111:return 0==(b*c%3+(b+c)%2)%2;default:throw new Error("bad maskPattern:"+a)}},getErrorCorrectPolynomial:function(a){for(var b=new i([1],0),c=0;a>c;c++)b=b.multiply(new i([1,g.gexp(c)],0));return b},getLengthInBits:function(a,b){if(b>=1&&10>b)switch(a){case c.MODE_NUMBER:return 10;case c.MODE_ALPHA_NUM:return 9;case c.MODE_8BIT_BYTE:return 8;case c.MODE_KANJI:return 8;default:throw new Error("mode:"+a)}else if(27>b)switch(a){case c.MODE_NUMBER:return 12;case c.MODE_ALPHA_NUM:return 11;case c.MODE_8BIT_BYTE:return 16;case c.MODE_KANJI:return 10;default:throw new Error("mode:"+a)}else{if(!(41>b))throw new Error("type:"+b);switch(a){case c.MODE_NUMBER:return 14;case c.MODE_ALPHA_NUM:return 13;case c.MODE_8BIT_BYTE:return 16;case c.MODE_KANJI:return 12;default:throw new Error("mode:"+a)}}},getLostPoint:function(a){for(var b=a.getModuleCount(),c=0,d=0;b>d;d++)for(var e=0;b>e;e++){for(var f=0,g=a.isDark(d,e),h=-1;1>=h;h++)if(!(0>d+h||d+h>=b))for(var i=-1;1>=i;i++)0>e+i||e+i>=b||(0!=h||0!=i)&&g==a.isDark(d+h,e+i)&&f++;f>5&&(c+=3+f-5)}for(var d=0;b-1>d;d++)for(var e=0;b-1>e;e++){var j=0;a.isDark(d,e)&&j++,a.isDark(d+1,e)&&j++,a.isDark(d,e+1)&&j++,a.isDark(d+1,e+1)&&j++,(0==j||4==j)&&(c+=3)}for(var d=0;b>d;d++)for(var e=0;b-6>e;e++)a.isDark(d,e)&&!a.isDark(d,e+1)&&a.isDark(d,e+2)&&a.isDark(d,e+3)&&a.isDark(d,e+4)&&!a.isDark(d,e+5)&&a.isDark(d,e+6)&&(c+=40);for(var e=0;b>e;e++)for(var d=0;b-6>d;d++)a.isDark(d,e)&&!a.isDark(d+1,e)&&a.isDark(d+2,e)&&a.isDark(d+3,e)&&a.isDark(d+4,e)&&!a.isDark(d+5,e)&&a.isDark(d+6,e)&&(c+=40);for(var k=0,e=0;b>e;e++)for(var d=0;b>d;d++)a.isDark(d,e)&&k++;var l=Math.abs(100*k/b/b-50)/5;return c+=10*l}},g={glog:function(a){if(1>a)throw new Error("glog("+a+")");return g.LOG_TABLE[a]},gexp:function(a){for(;0>a;)a+=255;for(;a>=256;)a-=255;return g.EXP_TABLE[a]},EXP_TABLE:new Array(256),LOG_TABLE:new Array(256)},h=0;8>h;h++)g.EXP_TABLE[h]=1<<h;for(var h=8;256>h;h++)g.EXP_TABLE[h]=g.EXP_TABLE[h-4]^g.EXP_TABLE[h-5]^g.EXP_TABLE[h-6]^g.EXP_TABLE[h-8];for(var h=0;255>h;h++)g.LOG_TABLE[g.EXP_TABLE[h]]=h;i.prototype={get:function(a){return this.num[a]},getLength:function(){return this.num.length},multiply:function(a){for(var b=new Array(this.getLength()+a.getLength()-1),c=0;c<this.getLength();c++)for(var d=0;d<a.getLength();d++)b[c+d]^=g.gexp(g.glog(this.get(c))+g.glog(a.get(d)));return new i(b,0)},mod:function(a){if(this.getLength()-a.getLength()<0)return this;for(var b=g.glog(this.get(0))-g.glog(a.get(0)),c=new Array(this.getLength()),d=0;d<this.getLength();d++)c[d]=this.get(d);for(var d=0;d<a.getLength();d++)c[d]^=g.gexp(g.glog(a.get(d))+b);return new i(c,0).mod(a)}},j.RS_BLOCK_TABLE=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],j.getRSBlocks=function(a,b){var c=j.getRsBlockTable(a,b);if(void 0==c)throw new Error("bad rs block @ typeNumber:"+a+"/errorCorrectLevel:"+b);for(var d=c.length/3,e=[],f=0;d>f;f++)for(var g=c[3*f+0],h=c[3*f+1],i=c[3*f+2],k=0;g>k;k++)e.push(new j(h,i));return e},j.getRsBlockTable=function(a,b){switch(b){case d.L:return j.RS_BLOCK_TABLE[4*(a-1)+0];case d.M:return j.RS_BLOCK_TABLE[4*(a-1)+1];case d.Q:return j.RS_BLOCK_TABLE[4*(a-1)+2];case d.H:return j.RS_BLOCK_TABLE[4*(a-1)+3];default:return void 0}},k.prototype={get:function(a){var b=Math.floor(a/8);return 1==(1&this.buffer[b]>>>7-a%8)},put:function(a,b){for(var c=0;b>c;c++)this.putBit(1==(1&a>>>b-c-1))},getLengthInBits:function(){return this.length},putBit:function(a){var b=Math.floor(this.length/8);this.buffer.length<=b&&this.buffer.push(0),a&&(this.buffer[b]|=128>>>this.length%8),this.length++}};var l=[[17,14,11,7],[32,26,20,14],[53,42,32,24],[78,62,46,34],[106,84,60,44],[134,106,74,58],[154,122,86,64],[192,152,108,84],[230,180,130,98],[271,213,151,119],[321,251,177,137],[367,287,203,155],[425,331,241,177],[458,362,258,194],[520,412,292,220],[586,450,322,250],[644,504,364,280],[718,560,394,310],[792,624,442,338],[858,666,482,382],[929,711,509,403],[1003,779,565,439],[1091,857,611,461],[1171,911,661,511],[1273,997,715,535],[1367,1059,751,593],[1465,1125,805,625],[1528,1190,868,658],[1628,1264,908,698],[1732,1370,982,742],[1840,1452,1030,790],[1952,1538,1112,842],[2068,1628,1168,898],[2188,1722,1228,958],[2303,1809,1283,983],[2431,1911,1351,1051],[2563,1989,1423,1093],[2699,2099,1499,1139],[2809,2213,1579,1219],[2953,2331,1663,1273]],o=function(){var a=function(a,b){this._el=a,this._htOption=b};return a.prototype.draw=function(a){function g(a,b){var c=document.createElementNS("http://www.w3.org/2000/svg",a);for(var d in b)b.hasOwnProperty(d)&&c.setAttribute(d,b[d]);return c}var b=this._htOption,c=this._el,d=a.getModuleCount();Math.floor(b.width/d),Math.floor(b.height/d),this.clear();var h=g("svg",{viewBox:"0 0 "+String(d)+" "+String(d),width:"100%",height:"100%",fill:b.colorLight});h.setAttributeNS("http://www.w3.org/2000/xmlns/","xmlns:xlink","http://www.w3.org/1999/xlink"),c.appendChild(h),h.appendChild(g("rect",{fill:b.colorDark,width:"1",height:"1",id:"template"}));for(var i=0;d>i;i++)for(var j=0;d>j;j++)if(a.isDark(i,j)){var k=g("use",{x:String(i),y:String(j)});k.setAttributeNS("http://www.w3.org/1999/xlink","href","#template"),h.appendChild(k)}},a.prototype.clear=function(){for(;this._el.hasChildNodes();)this._el.removeChild(this._el.lastChild)},a}(),p="svg"===document.documentElement.tagName.toLowerCase(),q=p?o:m()?function(){function a(){this._elImage.src=this._elCanvas.toDataURL("image/png"),this._elImage.style.display="block",this._elCanvas.style.display="none"}function d(a,b){var c=this;if(c._fFail=b,c._fSuccess=a,null===c._bSupportDataURI){var d=document.createElement("img"),e=function(){c._bSupportDataURI=!1,c._fFail&&_fFail.call(c)},f=function(){c._bSupportDataURI=!0,c._fSuccess&&c._fSuccess.call(c)};return d.onabort=e,d.onerror=e,d.onload=f,d.src="data:image/gif;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg==",void 0}c._bSupportDataURI===!0&&c._fSuccess?c._fSuccess.call(c):c._bSupportDataURI===!1&&c._fFail&&c._fFail.call(c)}if(this._android&&this._android<=2.1){var b=1/window.devicePixelRatio,c=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(a,d,e,f,g,h,i,j){if("nodeName"in a&&/img/i.test(a.nodeName))for(var l=arguments.length-1;l>=1;l--)arguments[l]=arguments[l]*b;else"undefined"==typeof j&&(arguments[1]*=b,arguments[2]*=b,arguments[3]*=b,arguments[4]*=b);c.apply(this,arguments)}}var e=function(a,b){this._bIsPainted=!1,this._android=n(),this._htOption=b,this._elCanvas=document.createElement("canvas"),this._elCanvas.width=b.width,this._elCanvas.height=b.height,a.appendChild(this._elCanvas),this._el=a,this._oContext=this._elCanvas.getContext("2d"),this._bIsPainted=!1,this._elImage=document.createElement("img"),this._elImage.style.display="none",this._el.appendChild(this._elImage),this._bSupportDataURI=null};return e.prototype.draw=function(a){var b=this._elImage,c=this._oContext,d=this._htOption,e=a.getModuleCount(),f=d.width/e,g=d.height/e,h=Math.round(f),i=Math.round(g);b.style.display="none",this.clear();for(var j=0;e>j;j++)for(var k=0;e>k;k++){var l=a.isDark(j,k),m=k*f,n=j*g;c.strokeStyle=l?d.colorDark:d.colorLight,c.lineWidth=1,c.fillStyle=l?d.colorDark:d.colorLight,c.fillRect(m,n,f,g),c.strokeRect(Math.floor(m)+.5,Math.floor(n)+.5,h,i),c.strokeRect(Math.ceil(m)-.5,Math.ceil(n)-.5,h,i)}this._bIsPainted=!0},e.prototype.makeImage=function(){this._bIsPainted&&d.call(this,a)},e.prototype.isPainted=function(){return this._bIsPainted},e.prototype.clear=function(){this._oContext.clearRect(0,0,this._elCanvas.width,this._elCanvas.height),this._bIsPainted=!1},e.prototype.round=function(a){return a?Math.floor(1e3*a)/1e3:a},e}():function(){var a=function(a,b){this._el=a,this._htOption=b};return a.prototype.draw=function(a){for(var b=this._htOption,c=this._el,d=a.getModuleCount(),e=Math.floor(b.width/d),f=Math.floor(b.height/d),g=['<table style="border:0;border-collapse:collapse;">'],h=0;d>h;h++){g.push("<tr>");for(var i=0;d>i;i++)g.push('<td style="border:0;border-collapse:collapse;padding:0;margin:0;width:'+e+"px;height:"+f+"px;background-color:"+(a.isDark(h,i)?b.colorDark:b.colorLight)+';"></td>');g.push("</tr>")}g.push("</table>"),c.innerHTML=g.join("");var j=c.childNodes[0],k=(b.width-j.offsetWidth)/2,l=(b.height-j.offsetHeight)/2;k>0&&l>0&&(j.style.margin=l+"px "+k+"px")},a.prototype.clear=function(){this._el.innerHTML=""},a}();QRCode=function(a,b){if(this._htOption={width:256,height:256,typeNumber:4,colorDark:"#000000",colorLight:"#ffffff",correctLevel:d.H},"string"==typeof b&&(b={text:b}),b)for(var c in b)this._htOption[c]=b[c];"string"==typeof a&&(a=document.getElementById(a)),this._android=n(),this._el=a,this._oQRCode=null,this._oDrawing=new q(this._el,this._htOption),this._htOption.text&&this.makeCode(this._htOption.text)},QRCode.prototype.makeCode=function(a){this._oQRCode=new b(r(a,this._htOption.correctLevel),this._htOption.correctLevel),this._oQRCode.addData(a),this._oQRCode.make(),this._el.title=a,this._oDrawing.draw(this._oQRCode),this.makeImage()},QRCode.prototype.makeImage=function(){"function"==typeof this._oDrawing.makeImage&&(!this._android||this._android>=3)&&this._oDrawing.makeImage()},QRCode.prototype.clear=function(){this._oDrawing.clear()},QRCode.CorrectLevel=d}();
+</script>
+<script>
+/* ============================================================
+   CONFIG — edit these 5 lines and re-upload. Nothing else to touch.
+   ============================================================ */
+const CONFIG = {
+  BRAND: "PCT.ZONE",
+  SITE_NAME: "PCT.ZONE",
+  BTC_ADDRESS: "bc1qtls7dkl665fwmmjjws8uhg96v2rlvarwg6rqw8",
+  SUBMIT_URL: "",        // e.g. "https://your-server/api/topup" — leave "" to fall back to email draft
+  FALLBACK_EMAIL: "info@pct.zone",
+  PRODUCTS: (window.PCT_PRODUCTS||[]).map(a=>({id:a[0],name:a[1],price:a[2],img:"https://pct.zone"+a[3],url:"https://pct.zone/shop/"+a[0]+"/",warehouse:a[4]})),
+  WAREHOUSES: [
+    {code:"uk",name:"UK (Domestic)",flag:"assets/flag-uk.png",cat:"uk-domestic"},
+    {code:"in",name:"India (International)",flag:"assets/flag-in.png",cat:"india-international"},
+    {code:"eu",name:"EU (Domestic)",flag:"assets/flag-eu.png",cat:"eu-domestic"},
+    {code:"us",name:"USA (Domestic)",flag:"assets/flag-us.png",cat:"usa-domestic"}
+  ],
+  STORE_URL: "https://pct.zone/shop/",
+  MIN_ORDER: 100
+};
+const PRODUCT_MAP=Object.fromEntries(CONFIG.PRODUCTS.map(p=>[p.id,p]));
+document.getElementById("brand-name").textContent = CONFIG.BRAND;
+document.getElementById("foot").textContent =
+  "No passwords or 2FA codes are ever requested · Support: reply to your "+CONFIG.SITE_NAME+" order email";
+/* ============================================================ */
+
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+n.toFixed(2);
+const state={cart:{},emailDraft:null};
+
+/* ---- helpers ---- */
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
+function markInvalid(el,bad){el.closest(".field").classList.toggle("invalid",!!bad);const m=el.closest(".field").querySelector(".err-msg");if(m)m.style.display=bad?"block":"none";}
+function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+
+/* ---- gauge ---- */
+function totals(){
+  const orig=num($("f-original").value);
+  const items=Object.entries(state.cart).reduce((s,[id,q])=>{
+    const p=PRODUCT_MAP[id];return s+(p?p.price*q:0);},0);
+  return {orig,items,total:Math.round((orig+items)*100)/100};
+}
+function paintGauge(){
+  const {orig,items,total}=totals();
+  const g=$("gauge");const pct=Math.min(100,(Math.round(total*100)/100)/CONFIG.MIN_ORDER*100);
+  g.style.width=pct+"%";
+  g.className=total>=CONFIG.MIN_ORDER?"":"goal"; // i element: add .goal? handled below
+  if(total>=CONFIG.MIN_ORDER){g.style.background="linear-gradient(90deg,#214E3A,#2f7a5c)";}
+  else{g.style.background="linear-gradient(90deg,var(--gold),var(--navy))";}
+  $("g-now").textContent=fmt(total);
+  $("sb-total").textContent=fmt(total);
+  $("sb-goal").textContent=Math.floor(pct)+"%";
+  $("sb-goal").className=total>=CONFIG.MIN_ORDER?"ok":"";
+  const note=$("tnote");
+  if(orig>0&&total<CONFIG.MIN_ORDER){note.classList.add("show");$("tnote-amt").textContent=fmt(CONFIG.MIN_ORDER-total);}
+  else note.classList.remove("show");
+  $("sb-order").textContent=$("f-order").value.trim()||"—";
+}
+
+/* ---- mini-store picker ---- */
+const storeLayer=$("store-layer");
+const draftCart={}; // staging while the drawer is open
+let storeWh=null,storeLimit=36;
+function chipCount(cart){const n=Object.values(cart).reduce((a,b)=>a+b,0);return n?`${n} item${n>1?"s":""}`:"Nothing yet";}
+function sumCart(cart){return Object.entries(cart).reduce((s,[id,q])=>{const p=PRODUCT_MAP[id];return s+(p?p.price*q:0);},0);}
+function paintChip(cart){$("store-count").textContent=chipCount(cart);$("store-sum").textContent=fmt(sumCart(cart));}
+function paintSummary(){
+  const ids=Object.keys(state.cart).filter(id=>state.cart[id]>0&&PRODUCT_MAP[id]);
+  $("pick-summary").innerHTML=ids.length
+    ?ids.map(id=>{const p=PRODUCT_MAP[id];const q=state.cart[id];
+      return `<div class="pick-row">${p.img?`<img src="${p.img}" alt="">`:"📦"}<span>${esc(p.name)}</span><span class="pr">${fmt(p.price)} × ${q}</span><span class="pq">${fmt(p.price*q)}</span></div>`;}).join("")
+    :`<div class="pick-row" style="color:var(--muted)">No extra items selected — optional.</div>`;
+  paintChip(state.cart);
+}
+function renderWarehousePicker(){
+  const pills=$("store-wh-pills"),grid=$("store-wh-grid");
+  pills.innerHTML="";grid.innerHTML="";
+  CONFIG.WAREHOUSES.forEach(w=>{
+    const count=CONFIG.PRODUCTS.filter(p=>p.warehouse===w.code).length;
+    const pill=document.createElement("button");pill.type="button";pill.className="wh-pill";pill.textContent=w.name;pill.onclick=()=>pickWarehouse(w.code);pills.appendChild(pill);
+    const card=document.createElement("button");card.type="button";card.className="wh-card";
+    card.innerHTML=`<img src="${w.flag}" alt="${esc(w.name)}"><span class="wh-name">${esc(w.name)}</span><span class="wh-count">(${count})</span>`;
+    card.onclick=()=>pickWarehouse(w.code);grid.appendChild(card);
+  });
+}
+function pickWarehouse(code){
+  storeWh=code;storeLimit=36;
+  const w=CONFIG.WAREHOUSES.find(x=>x.code===code);
+  const count=CONFIG.PRODUCTS.filter(p=>p.warehouse===code).length;
+  $("store-wh-title").innerHTML=`<img src="${w.flag}" alt=""><span>${esc(w.name)} <small>· ${count} items</small></span>`;
+  $("store-wh-view").style.display="none";
+  $("store-pr-view").style.display="flex";
+  $("store-q").value="";
+  $("store-all-link").href="https://pct.zone/product-category/"+w.cat+"/";
+  paintStoreGrid("");
+  setTimeout(()=>$("store-q").focus(),80);
+}
+function showWarehousePicker(){
+  storeWh=null;
+  $("store-pr-view").style.display="none";
+  $("store-wh-view").style.display="block";
+  $("store-q").value="";
+  $("store-all-link").href=CONFIG.STORE_URL;
+}
+function paintStoreGrid(filter){
+  const wrap=$("store-grid");const f=(filter||"").toLowerCase();
+  wrap.innerHTML="";
+  if(!storeWh)return;
+  const list=CONFIG.PRODUCTS.filter(p=>p.warehouse===storeWh&&(!f||p.name.toLowerCase().includes(f)));
+  const shown=list.slice(0,storeLimit);
+  if(!list.length){wrap.innerHTML=`<div class="empty-store" style="grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 10px">No items match “${esc(f)}”.</div>`;}
+  shown.forEach(p=>{
+    const d=document.createElement("div");d.className="store-item";
+    d.innerHTML=`<span class="emoji emo-fb">💊</span><img src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="this.previousElementSibling.classList.remove('emo-fb');this.previousElementSibling.style.display='inline-block';this.remove()">
+      <div class="si-name">${esc(p.name)}<br><a href="${p.url}" target="_blank" rel="noopener">details ↗</a></div>
+      <div class="price">${fmt(p.price)}</div>
+      <div class="si-row"><div class="stepper"><button data-a="-" data-id="${p.id}" aria-label="minus">−</button><span class="qty" id="sq-${p.id}">${draftCart[p.id]||0}</span><button data-a="+" data-id="${p.id}" aria-label="plus">+</button></div></div>`;
+    wrap.appendChild(d);
+    d.querySelectorAll("button[data-a]").forEach(b=>{
+      b.onclick=()=>{
+        const id=b.dataset.id;
+        draftCart[id]=Math.max(0,(draftCart[id]||0)+(b.dataset.a==="+"?1:-1));
+        const el=$("sq-"+id);if(el)el.textContent=draftCart[id];
+        paintChip(draftCart);
+      };
+    });
+  });
+  const more=$("store-more");
+  if(list.length>shown.length){more.style.display="inline-block";more.textContent=`Show more (${list.length-shown.length} remaining)`;}
+  else more.style.display="none";
+}
+$("store-more").onclick=()=>{storeLimit+=48;paintStoreGrid($("store-q").value);};
+$("store-q").addEventListener("input",e=>{storeLimit=36;paintStoreGrid(e.target.value);});
+function openStore(){
+  Object.keys(draftCart).forEach(k=>delete draftCart[k]);
+  Object.assign(draftCart,state.cart);
+  renderWarehousePicker();showWarehousePicker();paintChip(draftCart);
+  storeLayer.classList.add("open");document.body.style.overflow="hidden";
+}
+function closeStore(commit){
+  if(commit===true){
+    Object.keys(state.cart).forEach(k=>delete state.cart[k]);
+    Object.assign(state.cart,draftCart);
+    paintSummary();paintGauge();paintReview();save();
+  }
+  Object.keys(draftCart).forEach(k=>delete draftCart[k]);
+  storeLayer.classList.remove("open");document.body.style.overflow="";
+}
+$("browse-btn").onclick=openStore;
+$("store-close").onclick=()=>closeStore(false);
+$("store-done").onclick=()=>closeStore(true);
+storeLayer.addEventListener("click",e=>{if(e.target===storeLayer)closeStore(false);});
+$("store-back").onclick=()=>showWarehousePicker();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&storeLayer.classList.contains("open"))closeStore(false);});
+function paintProducts(){CONFIG.PRODUCTS.forEach(p=>{const el=$("sq-"+p.id);if(el)el.textContent=state.cart[p.id]||0;});}
+
+/* ---- paths ---- */
+const methodSel=$("f-method");
+function paintMethod(){
+  const v=methodSel.value;
+  $("btc-panel").classList.toggle("show",v==="bitcoin");
+  $("paid-panel").classList.toggle("show",v==="existing");
+  paintReview();
+}
+methodSel.addEventListener("change",()=>{paintMethod();save();});
+
+/* ---- bitcoin ---- */
+let RATE=65000; // fallback until a live spot rate loads (USD per BTC)
+async function loadRate(){
+  let live=false;
+  try{const c=JSON.parse(localStorage.getItem("btc-rate")||"null");
+    if(c&&Date.now()-c.t<600000&&c.v>0){RATE=c.v;live=true;paintBtcAmount();paintQR();updateRateWarn(true);return;}}catch(e){}
+  const eps=[
+    ["https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",j=>j&&j.bitcoin&&j.bitcoin.usd],
+    ["https://api.coinbase.com/v2/prices/BTC-USD/spot",j=>j&&j.data&&parseFloat(j.data.amount)],
+  ];
+  for(const [url,pick] of eps){
+    try{
+      const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),6000);
+      const r=await fetch(url,{signal:ctl.signal});clearTimeout(t);
+      const v=pick(await r.json());
+      if(v>0){RATE=v;live=true;try{localStorage.setItem("btc-rate",JSON.stringify({v,t:Date.now()}))}catch(e){}break;}
+    }catch(e){}
+  }
+  paintBtcAmount();paintQR();updateRateWarn(live);
+}
+function updateRateWarn(isLive){const w=$("rate-warn");if(w)w.style.display=isLive?"none":"block";}
+function paintBtcAmount(){
+  const {total}=totals();
+  $("btc-usd").textContent=fmt(total);
+  const btc=RATE>0&&total>0?total/RATE:0;
+  $("btc-rate").textContent=btc>0?("≈ "+btc.toFixed(8)+" BTC"):"≈ — BTC";
+}
+function paintQR(){
+  const amt=totals().total;
+  const uri="bitcoin:"+CONFIG.BTC_ADDRESS+(amt>0?("?amount="+(amt/RATE).toFixed(8)):"");
+  const holder=$("qr");holder.innerHTML="";
+  qrInstance=new QRCode(holder,{text:uri,width:160,height:160,colorDark:"#111318",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+  // Redraw crisply: the engine is correct but its own rasterizer floors fractional
+  // module sizes on small canvases, which can fuse modules. Paint its matrix at an
+  // exact integer scale instead so any phone camera reads it first try.
+  const qr=qrInstance._oQRCode;
+  if(qr&&qr.getModuleCount){
+    const n=qr.getModuleCount(),QUIET=3,TARGET=220;
+    const scale=Math.max(2,Math.floor(TARGET/(n+2*QUIET))),dim=(n+2*QUIET)*scale;
+    const c=holder.querySelector("canvas");
+    c.width=c.height=dim;c.style.width=c.style.height=dim+"px";
+    const ctx=c.getContext("2d");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,dim,dim);
+    ctx.fillStyle="#111318";
+    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))ctx.fillRect((k+QUIET)*scale,(r+QUIET)*scale,scale,scale);
+    // Deterministic img sync: qrcodejs's visible <img> normally snapshots before our repaint;
+    // re-snapshot so the crisp modules are what phones actually scan.
+    const vis=holder.querySelector("img");
+    if(vis&&c.toDataURL)vis.src=c.toDataURL();
+  }
+}
+
+/* ---- review ---- */
+function esc(s){return String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));}
+function paintReview(){
+  const {orig,items,total}=totals();
+  const rows=[
+    ["Order ID",$("f-order").value.trim()],
+    ["Email",$("f-email").value.trim()],
+    ["Name",$("f-name").value.trim()],
+    ["Address",[...[$("f-addr1"),$("f-city"),$("f-state"),$("f-zip"),$("f-country")].map(e=>e.value).filter(Boolean)].join(", ")],
+    ["Original order",orig?fmt(orig):"—"],
+    ["Top-up items",items?fmt(items):"None"],
+  ];
+  if(methodSel.value==="bitcoin")rows.push(["Payment","Bitcoin → "+esc(CONFIG.BTC_ADDRESS.slice(0,10))+"…"]);
+  else rows.push(["Payment","Already sent — matching txid"]);
+  $("review-list").innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)||"—"}</dd>`).join("");
+  $("grand-total").textContent=fmt(total);
+  paintBtcAmount();
+  paintQR();
+}
+["f-original","f-order"].forEach(id=>$(id).addEventListener("input",()=>{paintGauge();paintReview();save();}));
+["f-email","f-name","f-phone","f-addr1","f-city","f-state","f-zip","f-country"].forEach(id=>$(id).addEventListener("input",()=>{paintReview();save();}));
+
+/* ---- persistence ---- */
+const KEY="topup-draft-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify({fields:Object.fromEntries(["f-order","f-email","f-name","f-phone","f-addr1","f-city","f-state","f-zip","f-country"].map(i=>[i,$(i).value])),method:methodSel.value,cart:state.cart,orig:$("f-original").value}));}catch(e){}}
+(function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(!d)return;
+  Object.entries(d.fields||{}).forEach(([k,v])=>{$(k).value=v;});
+  state.cart=d.cart||{};methodSel.value=d.method||"bitcoin";$("f-original").value=d.orig||"";
+}catch(e){}})();
+
+/* ---- copy buttons ---- */
+document.querySelectorAll(".copy").forEach(btn=>btn.addEventListener("click",()=>{
+  navigator.clipboard.writeText($(btn.dataset.copyTarget).textContent).then(()=>toast("Copied ✓")).catch(()=>toast("Select & copy manually"));
+}));
+
+/* ---- validation + submit ---- */
+function validate(){
+  let ok=true;const req=["f-order","f-email","f-name","f-addr1","f-city","f-zip","f-original"];
+  req.forEach(id=>{const el=$(id);const bad=!el.value.trim();markInvalid(el,bad);if(bad)ok=false;});
+  const em=$("f-email");const badEm=!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim());markInvalid(em,badEm);if(badEm)ok=false;
+  const amt=$("f-original"),badAmt=!(num(amt.value)>0);markInvalid(amt,badAmt);if(badAmt)ok=false;
+  const txidField=methodSel.value==="bitcoin"?"f-txid":"f-existing-txid";const tf=$(txidField);
+  const badTx=!tf.value.trim();markInvalid(tf,badTx);if(badTx)ok=false;
+  if(!$("f-consent").checked){$("consent-err").style.display="block";ok=false;}else $("consent-err").style.display="none";
+  return ok;
+}
+function payload(){
+  const {orig,items,total}=totals();
+  return {
+    order_id:$("f-order").value.trim(), email:$("f-email").value.trim(), full_name:$("f-name").value.trim(),
+    phone:$("f-phone").value.trim(), address:{street:$("f-addr1").value.trim(),city:$("f-city").value.trim(),
+      state:$("f-state").value.trim(),zip:$("f-zip").value.trim(),country:$("f-country").value},
+    original_amount:+orig.toFixed(2), top_up_items:CONFIG.PRODUCTS.filter(p=>state.cart[p.id]).map(p=>({name:p.name,qty:state.cart[p.id],unit_price:p.price})),
+    top_up_total:+items.toFixed(2), grand_total:+total.toFixed(2),
+    payment_method:methodSel.value,
+    txid:(methodSel.value==="bitcoin"?$("f-txid"):$("f-existing-txid")).value.trim(),
+    sending_wallet:$("f-existing-wallet").value.trim(), source:"topup-form", submitted_at:new Date().toISOString()
+  };
+}
+$("submit").addEventListener("click",async ()=>{
+  if(!validate()){toast("Please fix the highlighted fields");return;}
+  const btn=$("submit");btn.disabled=true;btn.textContent="Submitting…";
+  const p=payload();const ref="TOP-"+Date.now().toString(36).toUpperCase().slice(-6);
+  try{
+    if(CONFIG.SUBMIT_URL){
+      const r=await fetch(CONFIG.SUBMIT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      const j=await r.json();showSuccess(j.reference||ref,p);
+      try{localStorage.removeItem(KEY);}catch(e){}
+    }else showSuccess(ref,p,true); // no server: email draft, keep the saved form
+  }catch(err){btn.disabled=false;btn.textContent="Submit my order →";toast("Connection hiccup — showing email fallback");showSuccess(ref,p,true);}
+  function showSuccess(reference,data,fallbackMailto){
+    $("ref").textContent=reference;$("succ-mail").textContent=data.email;$("succ-order").textContent="#"+data.order_id;
+    document.querySelectorAll(".card:not(#success)").forEach(c=>c.style.display="none");
+    document.querySelector(".summary-bar").style.display="none";$("success").classList.add("show");
+    if(fallbackMailto){const body=encodeURIComponent(Object.entries(data).map(([k,v])=>k+": "+JSON.stringify(v)).join("\n"));
+      const url=`mailto:${CONFIG.FALLBACK_EMAIL}?subject=${encodeURIComponent("Top-up "+reference+" — order "+data.order_id)}&body=${body}`;
+      $("succ-title").textContent="One more step";
+      $("succ-msg").innerHTML=`Your order is <b>not sent yet</b>. <a id="mail-link" style="color:var(--accent2)">Open the email draft</a> and press Send. No email app? Send your order ID, reference and txid to <b>${esc(CONFIG.FALLBACK_EMAIL)}</b>.`;
+      $("mail-link").href=url;}
+  }
+});
+
+/* ---- init ---- */
+$("btc-addr").textContent=CONFIG.BTC_ADDRESS;
+paintMethod();paintProducts();paintSummary();paintGauge();paintReview();paintQR();
+loadRate(); // async refresh of BTC amount + QR once a live rate arrives
+</script>
+</body>
+</html>
