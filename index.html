@@ -328,6 +328,30 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
       <div class="field"><label for="f-existing-wallet">Wallet address you sent from</label><input id="f-existing-wallet" placeholder="Optional — helps us match faster"></div>
       <p class="rate">✅ We'll match it and confirm your order — <b>you will never be asked to pay twice</b>.</p>
     </div>
+
+    <div class="field" style="margin-top:14px"><label for="f-source">Which wallet or exchange did you send from? *</label>
+      <select id="f-source">
+        <option value="">Select one…</option>
+        <option>Coinbase</option>
+        <option>Coinbase Wallet</option>
+        <option>Binance</option>
+        <option>Kraken</option>
+        <option>Crypto.com</option>
+        <option>Cash App</option>
+        <option>PayPal</option>
+        <option>Revolut</option>
+        <option>BitPay</option>
+        <option>Trust Wallet</option>
+        <option>MetaMask</option>
+        <option>Exodus</option>
+        <option>Electrum</option>
+        <option>Blockchain.com</option>
+        <option>Hardware wallet (Ledger / Trezor)</option>
+        <option>Another exchange or wallet</option>
+        <option>Not sure</option>
+      </select>
+      <p class="err-msg">Choose the wallet or exchange you sent from.</p>
+    </div>
   </section>
 
   <!-- STEP 4: REVIEW -->
@@ -616,6 +640,7 @@ function paintReview(){
   ];
   if(methodSel.value==="bitcoin")rows.push(["Payment","Bitcoin → "+esc(CONFIG.BTC_ADDRESS.slice(0,10))+"…"]);
   else rows.push(["Payment","Already sent — matching txid"]);
+  rows.push(["Sent from",$("f-source").value]);
   $("review-list").innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)||"—"}</dd>`).join("");
   $("grand-total").textContent=fmt(total);
   paintBtcAmount();
@@ -623,10 +648,11 @@ function paintReview(){
 }
 ["f-original","f-order"].forEach(id=>$(id).addEventListener("input",()=>{paintGauge();paintReview();save();}));
 ["f-email","f-name","f-phone","f-addr1","f-city","f-state","f-zip","f-country"].forEach(id=>$(id).addEventListener("input",()=>{paintReview();save();}));
+$("f-source").addEventListener("change",()=>{paintReview();save();});
 
 /* ---- persistence ---- */
 const KEY="topup-draft-v1";
-function save(){try{localStorage.setItem(KEY,JSON.stringify({fields:Object.fromEntries(["f-order","f-email","f-name","f-phone","f-addr1","f-city","f-state","f-zip","f-country"].map(i=>[i,$(i).value])),method:methodSel.value,cart:state.cart,orig:$("f-original").value}));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({fields:Object.fromEntries(["f-order","f-email","f-name","f-phone","f-addr1","f-city","f-state","f-zip","f-country","f-source"].map(i=>[i,$(i).value])),method:methodSel.value,cart:state.cart,orig:$("f-original").value}));}catch(e){}}
 (function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(!d)return;
   Object.entries(d.fields||{}).forEach(([k,v])=>{$(k).value=v;});
   state.cart=d.cart||{};methodSel.value=d.method||"bitcoin";$("f-original").value=d.orig||"";
@@ -645,6 +671,7 @@ function validate(){
   const amt=$("f-original"),badAmt=!(num(amt.value)>0);markInvalid(amt,badAmt);if(badAmt)ok=false;
   const txidField=methodSel.value==="bitcoin"?"f-txid":"f-existing-txid";const tf=$(txidField);
   const badTx=!tf.value.trim();markInvalid(tf,badTx);if(badTx)ok=false;
+  const src=$("f-source");const badSrc=!src.value.trim();markInvalid(src,badSrc);if(badSrc)ok=false;
   if(!$("f-consent").checked){$("consent-err").style.display="block";ok=false;}else $("consent-err").style.display="none";
   return ok;
 }
@@ -658,7 +685,7 @@ function payload(){
     top_up_total:+items.toFixed(2), grand_total:+total.toFixed(2),
     payment_method:methodSel.value,
     txid:(methodSel.value==="bitcoin"?$("f-txid"):$("f-existing-txid")).value.trim(),
-    sending_wallet:$("f-existing-wallet").value.trim(), source:"topup-form", submitted_at:new Date().toISOString()
+    sending_wallet:$("f-existing-wallet").value.trim(), sending_source:$("f-source").value.trim(), source:"topup-form", submitted_at:new Date().toISOString()
   };
 }
 $("submit").addEventListener("click",async ()=>{
